@@ -29,7 +29,7 @@ function App() {
     e.preventDefault();
 
     try {
-      const response = await fetch("http://localhost:5000/api/students", {
+      const response = await fetch("https://student-registration-api-pi.vercel.app/api/students", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -2,41 +2,30 @@ const Student = require("./models/Student");
 require("dotenv").config();
 
 const express = require("express");
-
 const cors = require("cors");
-
 const mongoose = require("mongoose");
 
 const app = express();
-
 const PORT = process.env.PORT || 5000;
 
-//middleware
 app.use(cors());
 app.use(express.json());
 
-//get api
+// MongoDB connection (cached for serverless)
+let isConnected = false;
+async function connectDB() {
+  if (isConnected || mongoose.connection.readyState === 1) return;
+  await mongoose.connect(process.env.MONGO_URI);
+  isConnected = true;
+}
+
 app.get("/", (req, res) => {
   res.send("Backend Server is Running");
 });
 
-//mongodb connection
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => {
-    console.log("MongoDB Connected Successfully!");
-
-    //start server
-    app.listen(PORT, () => {
-      console.log(`Server is running on port ${PORT}`);
-    });
-  })
-  .catch((error) => {
-    console.log("MongoDB Connection Failed:", error.message);
-  });
-
 app.post("/api/students", async (req, res) => {
   try {
+    await connectDB();
     const { name, email, phone, course, city } = req.body;
 
     const newStudent = new Student({
@@ -61,13 +50,13 @@ app.post("/api/students", async (req, res) => {
   }
 });
 
-//get api - get all students
 app.get("/api/students", async (req, res) => {
   try {
+    await connectDB();
     const students = await Student.find();
 
-    res.status(201).json({
-      message: "Students Fetched Succesfully!",
+    res.status(200).json({
+      message: "Students Fetched Successfully!",
       students: students,
     });
   } catch (error) {
@@ -77,3 +66,13 @@ app.get("/api/students", async (req, res) => {
     });
   }
 });
+
+if (require.main === module) {
+  connectDB().then(() => {
+    app.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
+    });
+  });
+}
+
+module.exports = app;
